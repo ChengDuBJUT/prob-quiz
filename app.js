@@ -114,6 +114,17 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  // 组合长音符 U+0304（X̄、B̄ 等）在 Windows 中文字体里会向右漂移：
+  // 显示层统一改写成 <span class="ovl">，用 CSS 画横线（只用于内容渲染，属性/输入框仍走 esc）；
+  // 预组合的 Ā（U+0100）也统一拆成 A + 组合符，保证所有上横线外观一致
+  var OVL_RE = /(?:[A-Za-z0-9]\u0304)+/g;
+  function rich(s) {
+    return esc(s)
+      .replace(/\u0100/g, 'A\u0304')
+      .replace(OVL_RE, function (m) {
+        return '<span class="ovl">' + m.replace(/\u0304/g, '') + '</span>';
+      });
+  }
   // 选项过滤：只保留「有内容」的选项，避免切碎/空选项导致 answer 字母错位
   function isChoice(q) { return !!q && (q.type === 'single' || q.type === 'multiple'); }
   function optionList(q) {
@@ -254,7 +265,7 @@
       var secN = (c.sections || []).length;
       return '<button type="button" class="chapter-card" data-ch="' + c.chapter + '">' +
         '<div class="ch-no">CHAPTER ' + String(c.chapter).padStart(2, '0') + '</div>' +
-        '<div class="ch-title">' + esc(c.title) + '</div>' +
+        '<div class="ch-title">' + rich(c.title) + '</div>' +
         '<div class="ch-meta"><span>' + secN + ' 小节</span><span>' + s.total + ' 题</span><span>已练 ' + pct + '%</span></div>' +
         '<div class="ch-bar"><i style="width:' + pct + '%"></i></div>' +
         '</button>';
@@ -272,12 +283,12 @@
     detail.setAttribute('data-current-ch', chNo);
 
     var html = '<div class="detail-head">' +
-      '<h2>' + esc(c.displayTitle || ('第 ' + chNo + ' 章 · ' + c.title)) + '</h2>' +
+      '<h2>' + rich(c.displayTitle || ('第 ' + chNo + ' 章 · ' + c.title)) + '</h2>' +
       '<div class="sub">' + (c.sections || []).length + ' 小节 · ' + chapterStats(c).total + ' 道自测题</div></div>';
 
     if ((c.goals || []).length) {
       html += '<div class="goal-box"><h4>学习目标</h4><ul>' +
-        c.goals.map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ul></div>';
+        c.goals.map(function (g) { return '<li>' + rich(g) + '</li>'; }).join('') + '</ul></div>';
     }
     if ((c.hiddenSections || []).length) {
       var hid = c.hiddenSections;
@@ -287,19 +298,19 @@
         ' 个未考小节：' + esc(ids) + '（悬停看标题）</p>';
     }
     if (c.ideology) {
-      html += '<div class="goal-box" style="border-left-color:var(--cinnabar)"><h4 style="color:var(--cinnabar)">思政内涵</h4><div style="font-size:14px">' + esc(c.ideology) + '</div></div>';
+      html += '<div class="goal-box" style="border-left-color:var(--cinnabar)"><h4 style="color:var(--cinnabar)">思政内涵</h4><div style="font-size:14px">' + rich(c.ideology) + '</div></div>';
     }
 
     (c.sections || []).forEach(function (sec) {
       html += '<div class="section-block' + (sec.exam === 'core' ? ' is-core' : '') + '">' +
-        '<div class="section-head"><h3>' + esc(sec.id + '  ' + sec.title) + '</h3>' +
+        '<div class="section-head"><h3>' + rich(sec.id + '  ' + sec.title) + '</h3>' +
         (sec.exam === 'core' ? '<span class="exam-tag">考纲重点</span>' : '') +
         (sec.pageRange ? '<span class="page-tag">课件 P' + esc(sec.pageRange) + '</span>' : '') + '</div>' +
-        (sec.summary ? '<p class="section-summary">' + esc(sec.summary) + '</p>' : '');
+        (sec.summary ? '<p class="section-summary">' + rich(sec.summary) + '</p>' : '');
       if ((sec.points || []).length) {
         html += '<ul class="point-list">' + sec.points.map(function (p) {
-          return '<li><span class="point-term">' + esc(p.term) + '</span>' +
-            (p.desc ? '<span class="point-desc">：' + esc(p.desc) + '</span>' : '') +
+          return '<li><span class="point-term">' + rich(p.term) + '</span>' +
+            (p.desc ? '<span class="point-desc">：' + rich(p.desc) + '</span>' : '') +
             (p.page ? '<span class="point-page">P' + esc(p.page) + '</span>' : '') + '</li>';
         }).join('') + '</ul>';
       }
@@ -307,7 +318,7 @@
         html += sec.code.map(function (code) { return '<pre class="code-box">' + esc(code) + '</pre>'; }).join('');
       }
       if ((sec.tips || []).length) {
-        html += '<div class="tips-box">' + sec.tips.map(function (t) { return '<div class="tip">' + esc(t) + '</div>'; }).join('') + '</div>';
+        html += '<div class="tips-box">' + sec.tips.map(function (t) { return '<div class="tip">' + rich(t) + '</div>'; }).join('') + '</div>';
       }
       html += '</div>';
     });
@@ -529,7 +540,7 @@
 
     html += '<div class="q-head"><div class="q-head-left">';
     html += '<span class="q-type">' + qTypeLabel(q) + '</span>';
-    html += '<span class="q-chapter">第 ' + q.chapter + ' 章 · ' + esc(chapterTitle(q.chapter)) + '</span>';
+    html += '<span class="q-chapter">第 ' + q.chapter + ' 章 · ' + rich(chapterTitle(q.chapter)) + '</span>';
     if (q.level) html += '<span class="q-level lv-' + esc(q.level) + '">' + esc(q.level) + '</span>';
     if (q.page) html += '<span class="src-tag">课件 P' + esc(q.page) + '</span>';
     html += '</div><div class="q-head-actions">';
@@ -542,7 +553,7 @@
       (favOn ? '已收藏' : '收藏') + '</button>';
     html += '</div></div>';
 
-    html += '<p class="q-stem">' + esc(q.stem) + '</p>';
+    html += '<p class="q-stem">' + rich(q.stem) + '</p>';
 
     /* 笔记面板默认收起；内容按题 id 存本机，下次做到同一题自动带出 */
     if (noteOn) html += notePanelHtml(q);
@@ -560,7 +571,7 @@
         var sel = isMulti ? pickedStr.toUpperCase().indexOf(key) >= 0 : pickedStr.toUpperCase() === key;
         return '<div class="option' + (sel ? ' selected' : '') + '" data-key="' + key + '">' +
           '<span class="opt-key">' + (isMulti ? '<span class="multi-box"></span>' : key + '.') + '</span>' +
-          '<span class="opt-body">' + esc(o.replace(/^[A-Za-z][.、．)]\s*/, '')) + '</span></div>';
+          '<span class="opt-body">' + rich(o.replace(/^[A-Za-z][.、．)]\s*/, '')) + '</span></div>';
       }).join('') + '</div>';
     } else if (isSelfType(q)) {
       // 编程 / 问答：自己写，再对照参考答案自评
@@ -794,9 +805,9 @@
     var html = '<div class="verdict ' + vcls + '">' + verdict + '</div>';
     if (selfType) {
       html += '<div class="box answer-box"><strong>参考答案</strong>' +
-        '<pre class="ref-block">' + esc(right) + '</pre></div>';
+        '<pre class="ref-block">' + rich(right) + '</pre></div>';
     } else {
-      html += '<div class="box answer-box"><strong>正确答案</strong>' + esc(right) + '</div>';
+      html += '<div class="box answer-box"><strong>正确答案</strong>' + rich(right) + '</div>';
     }
     if (p.u && (!peeked || selfType)) {
       var mine = String(p.u);
@@ -813,9 +824,9 @@
         if (mineHits.length) mine = mineHits.join('　');
       }
       if (selfType) {
-        html += '<div class="box"><strong>我的作答</strong><pre class="ref-block mine">' + esc(mine) + '</pre></div>';
+        html += '<div class="box"><strong>我的作答</strong><pre class="ref-block mine">' + rich(mine) + '</pre></div>';
       } else {
-        html += '<div class="box"><strong>你的答案</strong>' + esc(mine) + '</div>';
+        html += '<div class="box"><strong>你的答案</strong>' + rich(mine) + '</div>';
       }
     }
     if (q.analysis) {
@@ -826,7 +837,7 @@
           return pre + remapAnswer(letter, q._order) + '. ';
         });
       }
-      html += '<div class="box"><strong>' + (selfType ? '思路 / 易错点' : '解析') + '</strong>' + esc(ana) + '</div>';
+      html += '<div class="box"><strong>' + (selfType ? '思路 / 易错点' : '解析') + '</strong>' + rich(ana) + '</div>';
     }
     html += '<p class="src">依据：第 ' + q.chapter + ' 章' +
       (q.page ? ' · 课件 P' + esc(q.page) : ' · 章节精读') + '</p>';
@@ -1233,7 +1244,7 @@
     html += BIG.groups.map(function (g) {
       var done = (g.items || []).filter(function (it) { return bigDone[it.id]; }).length;
       return '<button type="button" class="chip' + (bigTab === g.id ? ' active' : '') + '" data-tab="' + g.id + '">' +
-        esc(g.short || g.title) + ' <span class="chip-n">' + done + '/' + (g.items || []).length + '</span></button>';
+        rich(g.short || g.title) + ' <span class="chip-n">' + done + '/' + (g.items || []).length + '</span></button>';
     }).join('');
     byId('big-tabs').innerHTML = html;
   }
@@ -1243,11 +1254,11 @@
     var html = '<article class="big-card' + (done ? ' done' : '') + '" data-id="' + it.id + '">';
     html += '<div class="big-head"><div class="big-head-l">' +
       '<span class="big-tag">' + (g.tag || (g.kind === 'qa' ? '简答题' : '综合应用题')) + '</span>' +
-      (g.kind === 'qa' ? '' : '<span class="big-src">' + esc(g.title) + '</span>') + '</div>' +
+      (g.kind === 'qa' ? '' : '<span class="big-src">' + rich(g.title) + '</span>') + '</div>' +
       '<button type="button" class="big-done-btn' + (done ? ' on' : '') + '" aria-pressed="' + (done ? 'true' : 'false') + '">' +
       (done ? '✓ 已掌握' : '标记已掌握') + '</button></div>';
-    html += '<h3 class="big-title">' + idx + '. ' + esc(it.title) + '</h3>';
-    html += '<p class="big-ask">' + esc(it.ask) + '</p>';
+    html += '<h3 class="big-title">' + idx + '. ' + rich(it.title) + '</h3>';
+    html += '<p class="big-ask">' + rich(it.ask) + '</p>';
     html += '<textarea class="big-draft" rows="3" placeholder="' +
       (g.placeholder || '先写公式推导与计算过程，再对照参考答案…') +
       '">' + esc(draft) + '</textarea>';
@@ -1257,15 +1268,15 @@
     html += '<div class="big-answer hidden">';
     if (it.points && it.points.length) {
       html += '<div class="big-points"><h4>答题要点</h4><ul>' +
-        it.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul></div>';
+        it.points.map(function (p) { return '<li>' + rich(p) + '</li>'; }).join('') + '</ul></div>';
     }
-    if (it.answer) html += '<div class="big-answer-text">' + esc(it.answer).replace(/\n/g, '<br>') + '</div>';
+    if (it.answer) html += '<div class="big-answer-text">' + rich(it.answer).replace(/\n/g, '<br>') + '</div>';
     if (it.sql && it.sql.length) {
       html += it.sql.map(function (s) {
         return '<pre class="sql-block"><code>' + esc(s) + '</code></pre>';
       }).join('');
     }
-    if (it.note) html += '<p class="big-note">💡 ' + esc(it.note) + '</p>';
+    if (it.note) html += '<p class="big-note">💡 ' + rich(it.note) + '</p>';
     html += '</div></article>';
     return html;
   }
@@ -1279,8 +1290,8 @@
         var chs = (r.chapters || []).map(function (c) { return '第' + c + '章'; }).join(' / ');
         return '<button type="button" class="syl-row" data-qa="' + r.qa + '">' +
           '<span class="syl-no">' + r.no + '</span>' +
-          '<span class="syl-name">' + esc(r.name) + '</span>' +
-          '<span class="syl-meta"><i class="syl-ch">' + esc(chs) + '</i>' +
+          '<span class="syl-name">' + rich(r.name) + '</span>' +
+          '<span class="syl-meta"><i class="syl-ch">' + rich(chs) + '</i>' +
           '<i class="syl-hit' + (r.hits ? '' : ' zero') + '">' + (r.hits || 0) + ' 题</i>' +
           '<i class="syl-go">问答题 →</i></span></button>';
       }).join('') + '</div>';
@@ -1310,8 +1321,8 @@
     var html = '';
     groups.forEach(function (g) {
       if (bigTab === 'all') {
-        html += '<div class="big-group-head"><h3>' + esc(g.title) + '</h3>' +
-          (g.desc ? '<p class="tiny-note">' + esc(g.desc) + '</p>' : '') + '</div>';
+        html += '<div class="big-group-head"><h3>' + rich(g.title) + '</h3>' +
+          (g.desc ? '<p class="tiny-note">' + rich(g.desc) + '</p>' : '') + '</div>';
       }
       html += (g.items || []).map(function (it, i) { return bigCardHtml(g, it, i + 1); }).join('');
     });
@@ -1411,7 +1422,7 @@
       var good = done.filter(function (q) { return progress[q.id].ok; });
       var pct = qs.length ? Math.round(done.length / qs.length * 100) : 0;
       var acc = done.length ? Math.round(good.length / done.length * 100) : 0;
-      return '<div class="stat-chapter"><div class="row1"><b>第 ' + c.chapter + ' 章 · ' + esc(c.title) + '</b>' +
+      return '<div class="stat-chapter"><div class="row1"><b>第 ' + c.chapter + ' 章 · ' + rich(c.title) + '</b>' +
         '<span class="rate">已练 ' + done.length + '/' + qs.length + ' · 正确率 ' + acc + '%</span></div>' +
         '<div class="bar"><i style="width:' + pct + '%"></i></div></div>';
     }).join('');

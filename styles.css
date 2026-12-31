@@ -188,6 +188,9 @@ body {
   border: 1px solid var(--line-soft); border-radius: 999px; padding: 1px 9px;
 }
 .section-summary { color: var(--muted); font-size: 14px; margin: 0 0 14px; white-space: pre-line; }
+/* 组合上横线（X̄ / B̄ / x̄ / Ā）→ 自绘横线，避免中文字体下组合标记漂移 */
+.ovl { position: relative; display: inline-block; }
+.ovl::after { content: ""; position: absolute; left: 0.02em; right: 0.02em; top: 0.2em; height: 0.085em; background: currentColor; border-radius: 1px; pointer-events: none; }
 
 .point-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .point-list li {

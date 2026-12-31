@@ -67,7 +67,7 @@ APP += [(BANK_META_OLD, BANK_META_NEW), (TIP_OLD, TIP_NEW)]
 HTML = [
     ("<title>信息检索 · 复习站</title>", "<title>概率论与数理统计 · 复习站</title>"),
     ("localStorage.getItem('irq-theme')", "localStorage.getItem('prq-theme')"),
-    ("styles.css?v=20261218a", "styles.css?v=20261228a"),
+    ("styles.css?v=20261218a", "styles.css?v=20261231a"),
     ("<h1>信息检索 · 复习站</h1>", "<h1>概率论与数理统计 · 复习站</h1>"),
     ("《信息检索设计与应用》期末串讲 · 第 1–3、5 章 · 章节精读 + 题库（单选 / 多选 / 填空 / 简答 / 综合应用）",
      "王松桂《概率论与数理统计》（第四版）· 期末复习 · 章节精读 + 题库（单选 / 多选 / 填空 / 计算题）"),
@@ -87,11 +87,11 @@ HTML = [
      "对应期末 5 道计算题（每题 14 分，共 70 分）：先自己写出公式、代入与推导，再展开分步参考答案对照——写不出来的步骤就是复习重点。"),
     ("数据源：《信息检索设计与应用》期末串讲 PPT（第 1–3、5 章）与课堂文字说明",
      "数据源：《概率论与数理统计复习平台》（王松桂第四版，8 章知识卡 + 181 题）与《工大小卷真题整理.pdf》"),
-    ("<script src=\"data/bank_meta.js?v=20261218a\"></script>", "<script src=\"data/bank_meta.js?v=20261228a\"></script>"),
-    ("<script src=\"data/review.js?v=20261218a\"></script>", "<script src=\"data/review.js?v=20261228a\"></script>"),
-    ("<script src=\"data/questions.js?v=20261218a\"></script>", "<script src=\"data/questions.js?v=20261228a\"></script>"),
-    ("<script src=\"data/labs.js?v=20261218a\"></script>", "<script src=\"data/labs.js?v=20261228a\"></script>"),
-    ("<script src=\"app.js?v=20261218a\"></script>", "<script src=\"app.js?v=20261228a\"></script>"),
+    ("<script src=\"data/bank_meta.js?v=20261218a\"></script>", "<script src=\"data/bank_meta.js?v=20261231a\"></script>"),
+    ("<script src=\"data/review.js?v=20261218a\"></script>", "<script src=\"data/review.js?v=20261231a\"></script>"),
+    ("<script src=\"data/questions.js?v=20261218a\"></script>", "<script src=\"data/questions.js?v=20261231a\"></script>"),
+    ("<script src=\"data/labs.js?v=20261218a\"></script>", "<script src=\"data/labs.js?v=20261231a\"></script>"),
+    ("<script src=\"app.js?v=20261218a\"></script>", "<script src=\"app.js?v=20261231a\"></script>"),
 ]
 
 CSS = [
@@ -100,6 +100,78 @@ CSS = [
     (".q-stem { font-size: 16px; line-height: 1.8; margin: 0 0 18px; }",
      ".q-stem { font-size: 16px; line-height: 1.8; margin: 0 0 18px; white-space: pre-line; }"),
 ]
+
+# 2026-12-31 上横线修复：组合符 U+0304（X̄ / B̄ / x̄）在 Windows 中文字体里会向右漂移，
+# 显示层统一改成 <span class="ovl"> 用 CSS 自绘横线（预组合 Ā=U+0100 也拆开统一处理）。
+# 只替换“内容渲染”的 esc(...) → rich(...)；属性、输入框、textarea 仍走 esc。
+_RICH_PAIRS = [
+    ("esc(c.title) + '</div>'", "rich(c.title) + '</div>'"),
+    ("esc(c.displayTitle || ('第 ' + chNo + ' 章 · ' + c.title))", "rich(c.displayTitle || ('第 ' + chNo + ' 章 · ' + c.title))"),
+    ("return '<li>' + esc(g) + '</li>'", "return '<li>' + rich(g) + '</li>'"),
+    ("esc(c.ideology)", "rich(c.ideology)"),
+    ("esc(sec.id + '  ' + sec.title)", "rich(sec.id + '  ' + sec.title)"),
+    ("esc(sec.summary)", "rich(sec.summary)"),
+    ("esc(p.term)", "rich(p.term)"),
+    ("esc(p.desc)", "rich(p.desc)"),
+    ("return '<div class=\"tip\">' + esc(t) + '</div>'", "return '<div class=\"tip\">' + rich(t) + '</div>'"),
+    ("esc(chapterTitle(q.chapter))", "rich(chapterTitle(q.chapter))"),
+    ("esc(q.stem)", "rich(q.stem)"),
+    ("esc(o.replace(/^[A-Za-z][.、．)]\\s*/, ''))", "rich(o.replace(/^[A-Za-z][.、．)]\\s*/, ''))"),
+    ("'<pre class=\"ref-block\">' + esc(right) + '</pre></div>'", "'<pre class=\"ref-block\">' + rich(right) + '</pre></div>'"),
+    ("正确答案</strong>' + esc(right) + '</div>'", "正确答案</strong>' + rich(right) + '</div>'"),
+    ("我的作答</strong><pre class=\"ref-block mine\">' + esc(mine) + '</pre></div>'", "我的作答</strong><pre class=\"ref-block mine\">' + rich(mine) + '</pre></div>'"),
+    ("你的答案</strong>' + esc(mine) + '</div>'", "你的答案</strong>' + rich(mine) + '</div>'"),
+    ("esc(ana)", "rich(ana)"),
+    ("esc(g.short || g.title)", "rich(g.short || g.title)"),
+    ("'<span class=\"big-src\">' + esc(g.title) + '</span>'", "'<span class=\"big-src\">' + rich(g.title) + '</span>'"),
+    ("esc(it.title)", "rich(it.title)"),
+    ("esc(it.ask)", "rich(it.ask)"),
+    ("return '<li>' + esc(p) + '</li>'", "return '<li>' + rich(p) + '</li>'"),
+    ("esc(it.answer).replace(/\\n/g, '<br>')", "rich(it.answer).replace(/\\n/g, '<br>')"),
+    ("esc(it.note)", "rich(it.note)"),
+    ("esc(r.name)", "rich(r.name)"),
+    ("esc(chs)", "rich(chs)"),
+    ("'<div class=\"big-group-head\"><h3>' + esc(g.title) + '</h3>'", "'<div class=\"big-group-head\"><h3>' + rich(g.title) + '</h3>'"),
+    ("esc(g.desc)", "rich(g.desc)"),
+    ("esc(c.title) + '</b>'", "rich(c.title) + '</b>'"),
+]
+
+_ESC_OLD = """  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c];
+    });
+  }
+  // 选项过滤："""
+
+_ESC_NEW = """  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c];
+    });
+  }
+  // 组合长音符 U+0304（X̄、B̄ 等）在 Windows 中文字体里会向右漂移：
+  // 显示层统一改写成 <span class=\"ovl\">，用 CSS 画横线（只用于内容渲染，属性/输入框仍走 esc）；
+  // 预组合的 Ā（U+0100）也统一拆成 A + 组合符，保证所有上横线外观一致
+  var OVL_RE = /(?:[A-Za-z0-9]\\u0304)+/g;
+  function rich(s) {
+    return esc(s)
+      .replace(/\\u0100/g, 'A\\u0304')
+      .replace(OVL_RE, function (m) {
+        return '<span class=\"ovl\">' + m.replace(/\\u0304/g, '') + '</span>';
+      });
+  }
+  // 选项过滤："""
+
+OVL_APP = [(_ESC_OLD, _ESC_NEW)] + _RICH_PAIRS
+
+OVL_CSS = [(
+    ".section-summary { color: var(--muted); font-size: 14px; margin: 0 0 14px; white-space: pre-line; }\n\n"
+    ".point-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }",
+    ".section-summary { color: var(--muted); font-size: 14px; margin: 0 0 14px; white-space: pre-line; }\n"
+    "/* 组合上横线（X̄ / B̄ / x̄ / Ā）→ 自绘横线，避免中文字体下组合标记漂移 */\n"
+    ".ovl { position: relative; display: inline-block; }\n"
+    ".ovl::after { content: \"\"; position: absolute; left: 0.02em; right: 0.02em; top: 0.2em; height: 0.085em; background: currentColor; border-radius: 1px; pointer-events: none; }\n\n"
+    ".point-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }",
+)]
 
 
 def main():
@@ -111,6 +183,12 @@ def main():
     print("  prefix irq- -> prq-, info-quiz -> prob-quiz")
     edit("styles.css", CSS)
     edit("index.html", HTML)
+    # 上横线自绘（模板若改动导致对不上，跳过并提示，不影响其余本地化）
+    try:
+        edit("app.js", OVL_APP)
+        edit("styles.css", OVL_CSS)
+    except SystemExit as e:
+        print("  [skip] 上横线补丁未套用：", e)
 
 
 if __name__ == "__main__":
